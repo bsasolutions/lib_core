@@ -1,11 +1,30 @@
 # Project Context
 
-The official and current project context is located at:
+- WORKSPACE: `bsa`
+- PROJECT: `lib_core`
+- GLOBAL: `backend`
 
-`../../../../hub/_ai/bsa/lib_core/`
+## Application Source Directory
 
-Use the `AGENTS.md` file in that directory as the entry point for the project context.
+The directory containing this file is the application source code directory.
 
-Read and follow its instructions before working on this project.
+Preserve its absolute path as the application root throughout the task.
 
-Resolve all paths referenced by that `AGENTS.md` relative to its own directory.
+All source code searches, edits, Git operations and tests must target this directory.
+
+## Context Loading
+
+Always read:
+
+- Global context: `../../../../hub/_ai/hub/_context/context_devs/{GLOBAL}.md`
+- Project context: `../../../../hub/_ai/{WORKSPACE}/{PROJECT}/README.md`
+
+Replace the placeholders with the values declared above.
+
+Resolve both paths relative to this file in the application source directory.
+
+Read and follow the instructions in both files before working on this project.
+
+Resolve any additional paths referenced by context files relative to their respective directories.
+
+Context directories are for reading instructions only. Loading context must not change the application root.
