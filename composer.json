@@ -6,6 +6,7 @@
     "license": "Proprietary",
     "require": {
         "php": "^8.2",
+        "ext-intl": "*",
         "laravel/framework": "^12.0",
         "spatie/laravel-query-builder": "^6.0"
     },

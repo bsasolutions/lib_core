@@ -42,7 +42,7 @@ class RegionalSettingsResolver
         foreach ($this->catalogLocales() as $catalogLocale) {
             $locale = self::normalizeLocale($catalogLocale);
             if ($locale !== null) {
-                $languages[] = strtolower(explode('-', $locale, 2)[0]);
+                $languages[] = $locale;
             }
         }
 
@@ -58,12 +58,12 @@ class RegionalSettingsResolver
             return null;
         }
 
-        $language = strtolower(trim($value));
+        $language = self::normalizeLocale($value);
+        if ($language === null || strlen($language) > 10) {
+            return null;
+        }
 
-        return preg_match('/^[a-z]{2,8}$/D', $language) === 1
-            && in_array($language, $this->supportedLanguages(), true)
-            ? $language
-            : null;
+        return in_array($language, $this->supportedLanguages(), true) ? $language : null;
     }
 
     public function resolve(Request $request): array
@@ -89,19 +89,28 @@ class RegionalSettingsResolver
             ?? $this->normalizeLanguage(config('bsa.regional.language'))
             ?? $this->nativeLanguage();
 
+        $languageSubtag = $this->catalogueLanguage($language);
         $matchingCatalogues = array_values(array_filter(
             $catalogLocales,
-            fn (string $catalogue): bool => $this->catalogueLanguage($catalogue) === $language
+            fn (string $catalogue): bool => $this->catalogueLanguage($catalogue) === $languageSubtag
         ));
 
         if ($matchingCatalogues === []) {
             return $this->fallbackCatalogLocale($catalogLocales);
         }
 
+        $catalogueLanguage = str_replace('-', '_', $language);
+        foreach ($matchingCatalogues as $catalogue) {
+            if (strcasecmp($catalogue, $catalogueLanguage) === 0) {
+                return $catalogue;
+            }
+        }
+
         $normalizedLocale = self::normalizeLocale($locale);
-        if ($normalizedLocale !== null && $this->catalogueLanguage($normalizedLocale) === $language) {
+        if ($normalizedLocale !== null && $this->catalogueLanguage($normalizedLocale) === $languageSubtag) {
+            $catalogueLocale = str_replace('-', '_', $normalizedLocale);
             foreach ($matchingCatalogues as $catalogue) {
-                if (strcasecmp(str_replace('_', '-', $catalogue), $normalizedLocale) === 0) {
+                if (strcasecmp($catalogue, $catalogueLocale) === 0) {
                     return $catalogue;
                 }
             }
@@ -125,7 +134,7 @@ class RegionalSettingsResolver
         }
 
         $value = str_replace('_', '-', trim($value));
-        if ($value === '' || strlen($value) > 255 || preg_match(self::LOCALE_REGEX, $value) !== 1) {
+        if ($value === '' || strlen($value) > 64 || preg_match(self::LOCALE_REGEX, $value) !== 1) {
             return null;
         }
 
@@ -147,7 +156,16 @@ class RegionalSettingsResolver
             }
         }
 
-        return implode('-', $parts);
+        $locale = implode('-', $parts);
+
+        $availableLocales = \ResourceBundle::getLocales('') ?: [];
+
+        return in_array(
+            str_replace('-', '_', $locale),
+            $availableLocales,
+            true
+        ) ? $locale : null;
+
     }
 
     public static function normalizeCurrency(mixed $value): ?string
@@ -158,7 +176,18 @@ class RegionalSettingsResolver
 
         $currency = strtoupper(trim($value));
 
-        return preg_match(self::CURRENCY_REGEX, $currency) === 1 ? $currency : null;
+        if (preg_match(self::CURRENCY_REGEX, $currency) !== 1) {
+            return null;
+        }
+
+        $currencies = \ResourceBundle::create('en', 'ICUDATA-curr');
+        $availableCurrencies = $currencies?->get('Currencies');
+
+        return $availableCurrencies instanceof \ResourceBundle
+            && $availableCurrencies->get($currency) !== null
+            ? $currency
+            : null;
+
     }
 
     private function defaults(): array
@@ -169,8 +198,8 @@ class RegionalSettingsResolver
         $fallbackLocale = self::normalizeLocale(config('app.fallback_locale'));
 
         return [
-            'language' => $this->normalizeLanguage($this->localeLanguage($applicationLocale))
-                ?? $this->normalizeLanguage($this->localeLanguage($fallbackLocale))
+            'language' => $this->normalizeLanguage($applicationLocale)
+                ?? $this->normalizeLanguage($fallbackLocale)
                 ?? $this->nativeLanguage(),
 
             'locale' => self::normalizeLocale($configured['locale'] ?? null)
@@ -180,11 +209,6 @@ class RegionalSettingsResolver
             'currency' => self::normalizeCurrency($configured['currency'] ?? null)
                 ?? 'USD',
         ];
-    }
-
-    private function localeLanguage(?string $locale): ?string
-    {
-        return $locale === null ? null : strtolower(explode('-', $locale, 2)[0]);
     }
 
     /** @return list<string> */

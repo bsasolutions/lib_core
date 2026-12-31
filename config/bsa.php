@@ -2,7 +2,7 @@
 
 $applicationLocale = trim((string) env('APP_LOCALE', ''));
 $defaultLocale = $applicationLocale !== '' ? str_replace('_', '-', $applicationLocale) : 'en-US';
-$defaultLanguage = strtolower(explode('-', $defaultLocale, 2)[0]);
+$defaultLanguage = $applicationLocale !== '' ? $defaultLocale : 'en';
 
 return [
     'regional' => [
