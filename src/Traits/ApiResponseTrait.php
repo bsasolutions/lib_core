@@ -2,6 +2,7 @@
 
 namespace Bsa\Core\Traits;
 
+use Bsa\Core\Services\RegionalSettingsResolver;
 use Illuminate\Contracts\Support\Arrayable;
 use Illuminate\Support\Facades\Lang;
 
@@ -40,6 +41,14 @@ trait ApiResponseTrait
     }
 
     private function formatMessage(string|array $message): string
+    {
+        return app(RegionalSettingsResolver::class)->withRequestLocale(
+            request(),
+            fn (): string => $this->formatMessageForCurrentLocale($message)
+        );
+    }
+
+    private function formatMessageForCurrentLocale(string|array $message): string
     {
         // Note: core.base.welcome -> core/base.welcome
         // Auto generate key: core.base.welcome
