@@ -2,7 +2,9 @@
 
 namespace Bsa\Core\Exceptions\Renderers;
 
+use Bsa\Core\Services\RegionalSettingsResolver;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Lang;
 use Throwable;
 
 class FilesystemExceptionRenderer
@@ -22,13 +24,18 @@ class FilesystemExceptionRenderer
                 $path = $m[1];
             }
 
-            return response()->json([
-                'success' => false,
-                'message' => 'Internal server error. (filesystem-permission)',
-                'data' => null,
-                'meta' => ['path' => $path],
-                'errors' => [],
-            ], 500);
+            return app(RegionalSettingsResolver::class)->withRequestLocale($request, function () use ($path) {
+                $key = 'core/base.filesystem_permission_error';
+                $message = Lang::has($key) ? __($key) : __('lib_core::'.$key);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $message,
+                    'data' => null,
+                    'meta' => ['path' => $path],
+                    'errors' => [],
+                ], 500);
+            });
         }
 
         return null;
